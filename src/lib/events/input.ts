@@ -3,7 +3,7 @@ import { isGoogleMapsUrl } from "./map-link";
 export const EVENT_BANNER_MAX_BYTES = 10 * 1024 * 1024;
 export const EVENT_IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 export const UUID = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
-export type EventInput = Omit<CommunityEventRow, "id" | "organizer_id" | "created_at" | "updated_at" | "hidden" | "games" | "organizer_bio">;
+export type EventInput = Omit<CommunityEventRow, "id" | "organizer_id" | "created_at" | "updated_at" | "hidden" | "games" | "organizer_bio" | "archived_at" | "archived_by">;
 export function parseEventInput(body: unknown): { data: EventInput } | { error: string } {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "Dữ liệu sự kiện không hợp lệ." };
   const raw = body as Record<string, unknown>;

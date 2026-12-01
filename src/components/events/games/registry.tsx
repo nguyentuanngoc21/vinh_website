@@ -5,5 +5,4 @@ export type EventGameProps = { eventId: string; active?: boolean; onClose: () =>
 // Lazy-load large games with next/dynamic when adding them here.
 export const EVENT_GAME_COMPONENTS: Record<string, ComponentType<EventGameProps>> = {
   "ky-nhan-hoi": dynamic(() => import("./ky-nhan-hoi"), { ssr: false }),
-  "dino-run": dynamic(() => import("./dino-run"), { ssr: false }),
 };

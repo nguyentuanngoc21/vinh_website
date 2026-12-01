@@ -12,9 +12,9 @@ describe("community event input", () => {
     expect(parseEventInput(valid)).toMatchObject({ data: { price_vnd: 0, status: "draft", ticket_url: null } });
   });
   it("strips forged owner, moderation and game properties", () => {
-    const result = parseEventInput({ ...valid, organizer_id: "someone-else", hidden: false, games: [{ id: "arbitrary" }] });
+    const result = parseEventInput({ ...valid, organizer_id: "someone-else", hidden: false, archived_at: "2026-01-01", archived_by: "admin", games: [{ id: "arbitrary" }] });
     expect("data" in result).toBe(true);
-    if ("data" in result) for (const key of ["organizer_id", "hidden", "games"]) expect(result.data).not.toHaveProperty(key);
+    if ("data" in result) for (const key of ["organizer_id", "hidden", "games", "archived_at", "archived_by"]) expect(result.data).not.toHaveProperty(key);
   });
   it.each([-1, 0.5, 100000001, "50000", NaN])("rejects invalid prices: %s", (price_vnd) => {
     expect(parseEventInput({ ...valid, price_vnd })).toHaveProperty("error");

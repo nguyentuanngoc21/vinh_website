@@ -20,10 +20,21 @@ beforeEach(() => {
   vi.stubEnv('KNH_GAME_URL', 'https://game.example/play/'); vi.stubEnv('KNH_WEB_ORIGIN', 'https://vinh.example'); vi.stubEnv('KNH_GAME_TICKET_SECRET', 'test-secret-with-at-least-thirty-two-bytes');
   mocks.user.mockResolvedValue({ data: { user: { id: userId } }, error: null });
   mocks.profile.mockResolvedValue({ data: { id: userId, nickname: 'Tên', username: 'test', role: 'user' }, error: null });
-  mocks.event.mockResolvedValue({ data: { status: 'published', hidden: false, games: [{ id: 'ky-nhan-hoi' }] }, error: null });
+  mocks.event.mockResolvedValue({ data: { status: 'published', hidden: false, archived_at: null, ends_at: '2099-01-01T00:00:00Z', games: [{ id: 'ky-nhan-hoi' }] }, error: null });
   mocks.limit.mockReturnValue({ ok: true });
 });
 describe('Knh ticket issuer', () => {
+  it.each([
+    { archived_at: '2026-12-01T00:00:00Z', ends_at: '2099-01-01T00:00:00Z' },
+    { archived_at: null, ends_at: '2020-01-01T00:00:00Z' },
+    { archived_at: null, ends_at: 'invalid' },
+  ])('rejects closed events for accounts and guests: %j', async closed => {
+    mocks.event.mockResolvedValue({ data: { status: 'published', hidden: false, games: [{ id: 'ky-nhan-hoi' }], ...closed }, error: null });
+    expect((await call()).status).toBe(403);
+    mocks.user.mockResolvedValue({ data: { user: null }, error: { name: 'AuthSessionMissingError' } });
+    expect((await call()).status).toBe(403);
+  });
+
   it('rejects missing deployment configuration', async () => { vi.stubEnv('KNH_GAME_TICKET_SECRET',''); expect((await call()).status).toBe(503); expect(mocks.user).not.toHaveBeenCalled(); });
   it('rejects insecure or same-origin game deployments', async () => {
     for (const url of ['http://game.example','https://vinh.example/game','https://u:pw@game.example']) { vi.stubEnv('KNH_GAME_URL',url); expect((await call()).status).toBe(503); }

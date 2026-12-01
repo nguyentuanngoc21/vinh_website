@@ -40,12 +40,12 @@ export async function POST(request: Request) {
         : supabaseUserId
           ? admin.from('profiles').select('id,nickname,username,role').eq('id', supabaseUserId).maybeSingle()
           : Promise.resolve({ data: { id: '', nickname: 'Khách', username: '', role: 'user' }, error: null }),
-      admin.from('community_events').select('status,hidden,games').eq('id', body.eventId).maybeSingle(),
+      admin.from('community_events').select('status,hidden,games,archived_at,ends_at').eq('id', body.eventId).maybeSingle(),
     ]);
     if (profileResult.error || eventResult.error) return reply({ error: 'Chưa thể mở Kỳ Nhân Hội. Vui lòng thử lại.' }, 503);
     const profile = profileResult.data, event = eventResult.data;
     if (!profile) return reply({ error: 'Không tải được quyền tài khoản.' }, 403);
-    if (!event || event.status !== 'published' || event.hidden || !event.games.some(game => game.id === 'ky-nhan-hoi')) return reply({ error: 'Kỳ Nhân Hội chưa mở trong sự kiện này.' }, 403);
+    if (!event || event.status !== 'published' || event.hidden || event.archived_at || !Number.isFinite(Date.parse(event.ends_at)) || Date.parse(event.ends_at) <= Date.now() || !event.games.some(game => game.id === 'ky-nhan-hoi')) return reply({ error: 'Kỳ Nhân Hội chưa mở hoặc sự kiện đã kết thúc.' }, 403);
     if (!guest && !UUID.test(profile.id)) return reply({ error: 'Không xác minh được định danh tài khoản.' }, 403);
     if (!['user', 'admin', 'super_admin'].includes(profile.role)) return reply({ error: 'Quyền tài khoản không hợp lệ.' }, 403);
     const signed = issueKnhTicket({ userId: guest ? randomUUID() : profile.id, guest, eventId: body.eventId.toLowerCase(), name: profile.nickname || profile.username || 'Người chơi', role: profile.role as KnhRole, nonce: body.nonce }, config);

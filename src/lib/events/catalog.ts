@@ -1,5 +1,6 @@
 export type EventGame = { id: string; title: string; description: string };
 export type VinhEvent = {
+  archivedAt?: string | null;
   slug: string;
   title: string;
   summary: string;
@@ -27,7 +28,10 @@ export type VinhEvent = {
 // Explicit editorial choice: set this to the approved event UUID.
 export const FEATURED_EVENT_SLUG: string | null = null;
 export function getFeaturedEvent(events: VinhEvent[]): VinhEvent | undefined {
-  return events.find((event) => event.slug === FEATURED_EVENT_SLUG);
+  return events.find((event) => event.slug === FEATURED_EVENT_SLUG && !isEventClosed(event));
+}
+export function isEventClosed(event: Pick<VinhEvent, "archivedAt" | "endsAt">, now = Date.now()): boolean {
+  return Boolean(event.archivedAt) || Date.parse(event.endsAt) <= now;
 }
 export function eventPrice(event: Pick<VinhEvent, "priceVnd">): string {
   if (event.priceVnd === null) return "Giá vé sẽ được công bố";

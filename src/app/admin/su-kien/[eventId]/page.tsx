@@ -14,5 +14,5 @@ export default async function AdminEventPage({ params }: { params: Promise<{ eve
   if (error) throw new Error("Không tải được sự kiện.");
   if (!data) notFound();
   const view = (await toEvents(client, [data]))[0];
-  return <><AdminEventControls id={data.id} hidden={data.hidden} gameIds={data.games.map((game) => game.id)} /><EventDetail event={view} preview /></>;
+  return <><AdminEventControls id={data.id} hidden={data.hidden} archived={Boolean(data.archived_at)} gameIds={data.games.map((game) => game.id)} /><EventDetail event={view} preview /></>;
 }

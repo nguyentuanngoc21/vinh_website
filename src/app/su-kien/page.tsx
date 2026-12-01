@@ -4,14 +4,16 @@ import { ArrowUpRightIcon, CalendarBlankIcon, MapPinIcon, TicketIcon } from "@ph
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { EventBanner } from "@/components/events/event-banner";
-import { eventDate, eventPrice, eventTime, getFeaturedEvent } from "@/lib/events/catalog";
+import { eventDate, eventPrice, eventTime, getFeaturedEvent, isEventClosed } from "@/lib/events/catalog";
 import { getEvents } from "@/lib/events/data";
 
 export const metadata: Metadata = { title: "Sự kiện — Vịnh", description: "Gặp gỡ, trải nghiệm và cùng kể những câu chuyện mới tại Vịnh." };
 
-export default async function EventsPage() {
-  const events = await getEvents();
-  const featured = getFeaturedEvent(events);
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const allEvents = await getEvents();
+  const archivedView = (await searchParams).view === "past";
+  const events = allEvents.filter(event => isEventClosed(event) === archivedView);
+  const featured = getFeaturedEvent(allEvents);
   return (
     <div className="flex-1 bg-surface-muted">
       <div className="mx-auto max-w-[1280px] bg-surface">
@@ -30,8 +32,9 @@ export default async function EventsPage() {
               </div>
             </Link>
           ) : <div className="rounded-[24px] bg-brand-ink px-7 py-14 text-white sm:px-12"><p className="text-xs uppercase tracking-[.24em] text-brand-gold-light">Cộng đồng Vịnh</p><p className="mt-5 max-w-xl font-sans text-4xl leading-tight">Những câu chuyện hay<br />bắt đầu từ một cuộc gặp.</p><p className="mb-0 mt-5 text-sm text-white/70">Các sự kiện mới sẽ được cập nhật tại đây.</p></div>}
+          <nav aria-label="Danh sách sự kiện" className="mt-8 flex gap-5 text-sm font-semibold"><Link href="/su-kien" aria-current={!archivedView ? "page" : undefined}>Sắp diễn ra / Đang diễn ra</Link><Link href="/su-kien?view=past" aria-current={archivedView ? "page" : undefined}>Sự kiện đã qua</Link></nav>
           <section className="mt-12" aria-labelledby="events-heading">
-            <div className="mb-6 flex items-center justify-between"><h2 id="events-heading" className="text-2xl font-bold text-brand-ink">Khám phá sự kiện</h2><span className="text-sm text-stone">{events.length} sự kiện</span></div>
+            <div className="mb-6 flex items-center justify-between"><h2 id="events-heading" className="text-2xl font-bold text-brand-ink">{archivedView ? "Sự kiện đã qua" : "Khám phá sự kiện"}</h2><span className="text-sm text-stone">{events.length} sự kiện</span></div>
             {events.length ? <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">{events.map((event) => <Link key={event.slug} href={`/su-kien/${event.slug}`} className="group overflow-hidden rounded-[20px] border border-line bg-surface text-inherit no-underline transition-all hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-brand-gold">
               <EventBanner event={event} compact />
               <div className="p-5"><p className="text-[11px] font-bold uppercase tracking-wider text-brand-gold-dark">{event.category}</p><h3 className="mb-4 mt-2 text-lg font-bold leading-snug text-brand-ink group-hover:text-brand-gold-dark">{event.title}</h3><div className="space-y-3 text-sm"><p className="flex items-start gap-2"><CalendarBlankIcon size={18} className="mt-0.5 shrink-0 text-brand-gold-dark" /><span>{eventDate(event.startsAt)}<br /><span className="text-stone">{eventTime(event.startsAt)} · Giờ Việt Nam</span></span></p><p className="flex items-start gap-2 text-stone"><MapPinIcon size={18} className="shrink-0" /><span>{event.venue} · {event.city}</span></p><p className="flex items-center gap-2 border-t border-line pt-4 font-semibold text-brand-ink"><TicketIcon size={18} />{eventPrice(event)}</p></div></div>

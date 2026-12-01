@@ -11,8 +11,8 @@ export const TRAVEL_MODES = [
   { mode: "bicycling", label: "Xe đạp" }, { mode: "walking", label: "Đi bộ" },
 ] as const;
 
-type PublicEventRow = Omit<CommunityEventRow, "created_at" | "updated_at" | "organizer_bio">;
-const PUBLIC_EVENT_COLUMNS = "id,organizer_id,title,summary,overview,starts_at,ends_at,venue,address,city,category,google_maps_url,price_vnd,ticket_url,banner_path,travel_notes,games,status,hidden";
+type PublicEventRow = Omit<CommunityEventRow, "created_at" | "updated_at" | "organizer_bio" | "archived_by">;
+const PUBLIC_EVENT_COLUMNS = "id,organizer_id,title,summary,overview,starts_at,ends_at,venue,address,city,category,google_maps_url,price_vnd,ticket_url,banner_path,travel_notes,games,status,hidden,archived_at";
 
 export async function toEvents(client: SupabaseClient<Database>, rows: PublicEventRow[]): Promise<VinhEvent[]> {
   if (!rows.length) return [];
@@ -21,7 +21,7 @@ export async function toEvents(client: SupabaseClient<Database>, rows: PublicEve
   return rows.map((row) => {
     const profile = profiles?.find((person) => person.id === row.organizer_id);
     return {
-      slug: row.id, organizerId: row.organizer_id, hidden: row.hidden,
+      slug: row.id, organizerId: row.organizer_id, hidden: row.hidden, archivedAt: row.archived_at,
       title: row.title, summary: row.summary, startsAt: row.starts_at, endsAt: row.ends_at,
       venue: row.venue, address: row.address, city: row.city, category: row.category,
       googleMapsUrl: row.google_maps_url ?? undefined,
@@ -31,7 +31,7 @@ export async function toEvents(client: SupabaseClient<Database>, rows: PublicEve
         avatarUrl: profile?.avatar_url ?? undefined },
       overview: [{ heading: "Thông tin tổng quan", paragraphs: row.overview.split(/\n\s*\n/).filter(Boolean) }],
       travel: TRAVEL_MODES.map((item) => ({ ...item, note: row.travel_notes[item.mode] || "Xem tuyến đường phù hợp trên Google Maps." })),
-      games: row.games, published: row.status === "published",
+      games: row.games.filter(game => game.id !== "dino-run"), published: row.status === "published",
     };
   });
 }
@@ -45,7 +45,7 @@ export const getEvents = unstable_cache(async (): Promise<VinhEvent[]> => {
   const { data, error } = await client.from("community_events").select(PUBLIC_EVENT_COLUMNS).eq("status", "published").eq("hidden", false).order("starts_at").limit(200);
   if (error) { console.error("[events] list", error); throw new Error("Không thể tải danh sách sự kiện. Vui lòng thử lại sau."); }
   return toEvents(client, data ?? []);
-}, ["public-events-v1"], { revalidate: 60, tags: [PUBLIC_EVENTS_TAG] });
+}, ["public-events-v2"], { revalidate: 60, tags: [PUBLIC_EVENTS_TAG] });
 export async function getPublicEvent(id: string): Promise<VinhEvent | null> {
   if (!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id)) return null;
   const client = await createClient();

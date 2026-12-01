@@ -1,4 +1,9 @@
-# Dino Run — lớp nhúng và cấp vé của Vịnh
+# Dino Run — tích hợp độc lập đã ngừng sử dụng
+
+> Cập nhật 01/12/2026: phần dưới chỉ là tài liệu lịch sử. Component và API
+> `/api/events/dino/ticket` đã được gỡ khỏi source Vịnh. Dino tiếp tục nằm trong
+> bộ Kỳ Nhân Hội và được mở qua `/api/events/knh/ticket`.
+> Xem `docs/event-archive-and-game-storage-plan.md` cho kế hoạch hiện hành.
 
 ## Ranh giới triển khai
 

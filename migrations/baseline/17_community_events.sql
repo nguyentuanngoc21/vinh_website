@@ -26,6 +26,8 @@ create table if not exists public.community_events (
   games jsonb not null default '[]'::jsonb check (jsonb_typeof(games) = 'array' and jsonb_array_length(games) <= 20),
   status text not null default 'draft' check (status in ('draft', 'published')),
   hidden boolean not null default false,
+  archived_at timestamptz,
+  archived_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (ends_at > starts_at)

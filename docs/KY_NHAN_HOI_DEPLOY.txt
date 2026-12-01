@@ -30,7 +30,7 @@ Cấu hình tại môi trường deploy website Vịnh, không phải trong fron
 KNH_WEB_ORIGIN=https://www.vinhcauchuyen.vn
 KNH_GAME_URL=https://game.vinhcauchuyen.vn/play/
 KNH_GAME_TICKET_SECRET=<cùng secret VINH_GAME_TICKET_SECRET của game>
-Deploy bản website có các thay đổi này. Mục Dino Run cũ giữ nguyên.
+Deploy bản website có các thay đổi này. Tích hợp Dino Run độc lập trên Vịnh đã gỡ trong source ngày 01/12/2026; Dino bên trong KNH vẫn giữ nguyên.
 Game dùng tài khoản Vịnh; không yêu cầu thêm đăng nhập Google.
 
 4. CHỌN GAME TRONG ADMIN
@@ -48,7 +48,7 @@ Chỉ sự kiện công khai, không bị ẩn, đã chọn game mới được 
 - Hàng chờ offline chỉ của tài khoản, tách theo tài khoản/sự kiện. Chỉ kết quả đã đồng bộ mới hiện trên thiết bị khác.
 - Tài khoản có phiên game 3 giờ. Hết hạn: đóng và mở lại game để lấy phiên mới; hàng chờ còn riêng tài khoản.
 - Cache mã/texture/âm thanh được giữ; không cần xóa cache tải game khi đổi Guest.
-- Trong mục Kỳ Nhân Hội mới, Dino chơi đơn được hỗ trợ. Dino theo phòng dùng mục Dino Run đã có và service riêng; chưa bật phòng trong luồng vé Kỳ Nhân Hội.
+- Bản KNH mới đã tích hợp Dino và phòng trong EventHub. Các mô tả phòng ở tài liệu cũ cần đối chiếu source/gói release thực tế.
 
 6. NGHIỆM THU SAU DEPLOY
 - Dùng cửa sổ riêng tư chưa đăng nhập: chơi, nhận thẻ, reload -> 0 tiến độ.
@@ -58,7 +58,7 @@ Chỉ sự kiện công khai, không bị ẩn, đã chọn game mới được 
 - Thử cả hai sự kiện và điện thoại thật.
 - Nếu iframe bị chặn: bảo đảm proxy/hosting không gắn X-Frame-Options SAMEORIGIN/DENY vào trang game.
   Trang /play/ đã gửi CSP frame-ancestors cho đúng VINH_WEB_ORIGIN; CSP frame-src của Vịnh nếu có cũng phải cho origin game.
-- File .wasm được Node phục vụ application/wasm. Build không nén tệp, texture ETC2.
+- Bản room-keyboard hiện dùng build gzip có hash. Giữ Content-Type theo tệp gốc và Content-Encoding: gzip; xem kế hoạch lưu trữ/CDN.
 - Ngân hàng câu hỏi Cổ Loa hiện là Draft để chơi thử; chưa phải dữ liệu được duyệt phát hành.
 
 KIỂM THỬ CỤC BỘ

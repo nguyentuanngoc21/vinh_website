@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRightIcon, GameControllerIcon, ArrowsInIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
-import { eventPrice, type VinhEvent, type EventGame } from "@/lib/events/catalog";
+import { eventPrice, isEventClosed, type VinhEvent, type EventGame } from "@/lib/events/catalog";
 import { EVENT_GAME_COMPONENTS } from "./games/registry";
 
 export function EventSidebar({ event }: { event: VinhEvent }) {
+  if (isEventClosed(event)) return <aside className="self-start rounded-[22px] border border-line bg-surface p-6" aria-label="Trạng thái sự kiện"><h2 className="text-lg font-bold text-brand-ink">{event.archivedAt ? "Sự kiện đã lưu trữ" : "Sự kiện đã kết thúc"}</h2><p className="mt-3 text-sm text-stone">Thông tin được giữ làm kỷ niệm. Đăng ký tham dự và trò chơi đã đóng.</p></aside>;
   return <EventSidebarContent key={event.slug} event={event} />;
 }
 

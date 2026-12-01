@@ -30,6 +30,7 @@ export type ManuscriptImportJob = {
   lease_until: string | null; available_at: string; expires_at: string; error_message: string | null; created_at: string;
 };
 export type CommunityEventRow = {
+  archived_at: string | null; archived_by: string | null;
   id: string; organizer_id: string; title: string; summary: string; overview: string;
   starts_at: string; ends_at: string; venue: string; address: string; city: string;
   price_vnd: number | null; ticket_url: string | null; banner_path: string | null; google_maps_url: string | null;
@@ -312,7 +313,7 @@ export type Database = {
       };
       community_events: {
         Row: CommunityEventRow;
-        Insert: Omit<CommunityEventRow, "created_at" | "updated_at" | "games" | "hidden" | "organizer_bio"> & { games?: CommunityEventRow["games"]; hidden?: boolean; organizer_bio?: string };
+        Insert: Omit<CommunityEventRow, "created_at" | "updated_at" | "games" | "hidden" | "organizer_bio" | "archived_at" | "archived_by"> & { games?: CommunityEventRow["games"]; hidden?: boolean; organizer_bio?: string };
         Update: Partial<Omit<CommunityEventRow, "id" | "organizer_id" | "created_at">>;
         Relationships: [];
       };
