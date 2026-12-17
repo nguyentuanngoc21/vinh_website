@@ -10,8 +10,10 @@ import { getEvents } from "@/lib/events/data";
 export const metadata: Metadata = { title: "Sự kiện — Vịnh", description: "Gặp gỡ, trải nghiệm và cùng kể những câu chuyện mới tại Vịnh." };
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const allEvents = await getEvents();
+  // Đọc searchParams TRƯỚC khi gọi DB: trang thành dynamic ngay, `next build`
+  // không dựng sẵn trang này nên không phụ thuộc Supabase lúc build.
   const archivedView = (await searchParams).view === "past";
+  const allEvents = await getEvents();
   const events = allEvents.filter(event => isEventClosed(event) === archivedView);
   const featured = getFeaturedEvent(allEvents);
   return (
