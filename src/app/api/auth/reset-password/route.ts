@@ -61,10 +61,23 @@ export async function POST(request: Request) {
     );
   }
 
+  // Đặt lại mật khẩu = thu hồi mọi phiên cũ (người đặt lại thường là vì
+  // nghi tài khoản bị chiếm): cookie vinh_session ký trước mốc này bị từ
+  // chối (isSessionRevoked), refresh token Supabase ở thiết bị khác bị huỷ.
+  // Mốc lấy theo đồng hồ server này, cùng đồng hồ ký cookie mới bên dưới.
+  const service = createServiceRoleClient();
+  const { error: revokeError } = await service
+    .from("profiles")
+    .update({ sessions_valid_after: new Date().toISOString() })
+    .eq("id", userData.user.id);
+  if (revokeError) console.error("[reset-password] revoking old sessions failed:", revokeError);
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "others" });
+  if (signOutError) console.error("[reset-password] signOut(others) failed:", signOutError);
+
   // service-role — xem giải thích đầy đủ ở login/route.ts (bug thật: RLS
   // đôi khi không kịp nhận auth.uid() ngay trong cùng request vừa xác
   // thực xong, khiến profile/name/handle/role cùng lúc rơi về rỗng/"user").
-  const { data: profile } = await createServiceRoleClient()
+  const { data: profile } = await service
     .from("profiles")
     .select("username, nickname, role")
     .eq("id", userData.user.id)

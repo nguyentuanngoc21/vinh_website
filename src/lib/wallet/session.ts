@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
-import { decodeSession, SESSION_COOKIE } from "@/lib/session";
+import { decodeSessionPayload, isSessionRevoked, SESSION_COOKIE } from "@/lib/session";
 import type { Role } from "@/lib/auth";
 import { isAdminRole } from "@/lib/roles";
 import type { Database } from "@/lib/supabase/types";
@@ -29,11 +29,19 @@ const resolveViewer = cache(
   async (serviceClient: SupabaseClient<Database> | undefined): Promise<AuthedViewer | null> => {
     const client = serviceClient ?? createServiceRoleClient();
     const token = (await cookies()).get(SESSION_COOKIE)?.value;
-    const session = await decodeSession(token);
+    const payload = await decodeSessionPayload(token);
 
-    if (session) {
-      const { data } = await client.from("profiles").select("id, role").eq("username", session.handle).single();
-      if (data) return { id: data.id, role: data.role };
+    if (payload) {
+      const { data } = await client
+        .from("profiles")
+        .select("id, role, sessions_valid_after")
+        .eq("username", payload.session.handle)
+        .single();
+      // Cookie đã bị thu hồi (ký trước lần đặt lại mật khẩu) → bỏ qua, chỉ
+      // còn nhận phiên Supabase thật bên dưới.
+      if (data && !isSessionRevoked(payload.issuedAt, data.sessions_valid_after)) {
+        return { id: data.id, role: data.role };
+      }
     }
 
     const userId = await getSupabaseAuthUserId();

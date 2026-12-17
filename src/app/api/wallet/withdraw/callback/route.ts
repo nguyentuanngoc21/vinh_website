@@ -1,19 +1,25 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { WithdrawalService } from "@/lib/wallet/withdrawal-service";
+import { getAuthedAdminId } from "@/lib/wallet/session";
 
 /**
- * Payout gateway confirmation callback — same "no gateway chosen yet"
- * caveat as the deposit webhook: this trusts the request body as-is.
- * Once a real payout API (PayOS/VNPay payout, Casso, VietQR) is wired in,
- * verify its signature here BEFORE calling handlePayoutResult — otherwise
- * anyone who can guess/find a requestId could fabricate a success/failure.
+ * Chốt kết quả 1 lệnh rút (thành công / thất bại → hoàn token).
  *
- * Idempotent regardless: handlePayoutResult() -> mark_withdrawal_result()
- * no-ops on a request that isn't still 'processing', so duplicate/replayed
- * callbacks are always safe even before that signature check exists.
+ * Chưa có cổng chi trả, nên hiện chỉ admin được gọi (sau khi tự chuyển
+ * khoản ngân hàng). Trước đây route không kiểm người gọi: chủ lệnh rút đã có
+ * requestId (POST /api/wallet/withdraw trả về) nên tự gửi success:false được
+ * — nhận tiền ngân hàng VÀ được hoàn token (docs/security-review-2026-09-21.md, F01).
+ * Khi nối cổng chi trả thật: thay kiểm admin bằng xác minh chữ ký của cổng.
+ *
+ * Idempotent: mark_withdrawal_result() no-op nếu lệnh không còn 'processing'.
  */
 export async function POST(request: Request) {
+  const supabase = createServiceRoleClient();
+  if (!(await getAuthedAdminId(supabase))) {
+    return NextResponse.json({ error: "Không có quyền thực hiện thao tác này." }, { status: 403 });
+  }
+
   const body = await request.json().catch(() => null);
   const requestId = typeof body?.requestId === "string" ? body.requestId : "";
   const success = body?.success === true;
@@ -24,7 +30,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Thiếu requestId." }, { status: 400 });
   }
 
-  const supabase = createServiceRoleClient();
   try {
     const updated = await WithdrawalService.handlePayoutResult(supabase, {
       requestId,

@@ -376,6 +376,10 @@ export type Database = {
           // không hiển thị trực tiếp.
           bio: string | null;
           nickname_updated_at: string | null;
+          // Mốc thu hồi cookie vinh_session: cookie ký trước mốc này bị từ chối
+          // (isSessionRevoked, src/lib/session.ts). Đặt khi đặt lại mật khẩu —
+          // migrations/20261215_profiles_sessions_valid_after.sql.
+          sessions_valid_after: string | null;
           token_balance: number;
           // Author revenue-share still inside its hold period — see
           // migrations/archive/20260807_wallet_ledger_extension.sql part 1.
@@ -432,6 +436,7 @@ export type Database = {
           bank_account_name?: string | null;
           bio?: string | null;
           nickname_updated_at?: string | null;
+          sessions_valid_after?: string | null;
           token_balance?: number;
           token_balance_pending?: number;
           screenshot_penalty_count?: number;

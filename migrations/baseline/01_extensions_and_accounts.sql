@@ -32,7 +32,8 @@
 --   20260916_add_realtime_signup_checks.sql,
 --   20260916_add_unconfirmed_registration_purge.sql,
 --   20260926_fix_profiles_policy_recursion.sql,
---   20260928_add_role_change_logs.sql
+--   20260928_add_role_change_logs.sql,
+--   20261215_profiles_sessions_valid_after.sql
 --
 -- Phụ thuộc (phải chạy trước): không có
 -- Chỉ dùng cho project MỚI, TRỐNG — xem migrations/baseline/README.md.
@@ -136,7 +137,12 @@ create table public.profiles (
   -- ngay trong CREATE TABLE (không ALTER ở phần 6 như trước) vì view
   -- author_public_profiles ngay bên dưới đọc cột bio.
   bio text,
-  nickname_updated_at timestamptz
+  nickname_updated_at timestamptz,
+  -- Mốc thu hồi cookie vinh_session (đặt khi đặt lại mật khẩu) — cookie ký
+  -- trước mốc này bị từ chối, xem isSessionRevoked() ở src/lib/session.ts.
+  -- Chỉ server (service-role) ghi; authenticated đã bị revoke update profiles.
+  -- Gộp từ migrations/20261215_profiles_sessions_valid_after.sql.
+  sessions_valid_after timestamptz
 );
 
 alter table public.profiles enable row level security;

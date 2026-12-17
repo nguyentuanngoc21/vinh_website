@@ -1,7 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import { decodeSessionPayload, reissueSessionCookie, SESSION_COOKIE } from "@/lib/session";
+import {
+  clearSessionCookie,
+  decodeSessionPayload,
+  isSessionRevoked,
+  reissueSessionCookie,
+  SESSION_COOKIE,
+} from "@/lib/session";
 import type { Session } from "@/lib/auth";
 import { isAdminRole } from "@/lib/roles";
 
@@ -35,9 +41,16 @@ export async function GET(request: NextRequest) {
 
   const { data: profile } = await createServiceRoleClient()
     .from("profiles")
-    .select("nickname, role")
+    .select("nickname, role, sessions_valid_after")
     .eq("username", payload.session.handle)
     .maybeSingle();
+  if (profile && isSessionRevoked(payload.issuedAt, profile.sessions_valid_after)) {
+    // Bị thu hồi do đặt lại mật khẩu: xoá cookie để client về trạng thái khách.
+    const revoked = next
+      ? redirectTo(request, `/dang-nhap?next=${encodeURIComponent(next)}`)
+      : NextResponse.json({ error: "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại." }, { status: 401 });
+    return clearSessionCookie(revoked);
+  }
   if (!profile) {
     if (next) return redirectTo(request, "/");
     return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
@@ -53,7 +66,7 @@ export async function GET(request: NextRequest) {
   } else {
     response = NextResponse.json(fresh);
   }
-  return changed ? reissueSessionCookie(response, fresh, payload.expiresAt) : response;
+  return changed ? reissueSessionCookie(response, fresh, payload.expiresAt, payload.issuedAt) : response;
 }
 
 function redirectTo(request: NextRequest, path: string) {

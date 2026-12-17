@@ -36,14 +36,23 @@ function macEquals(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+/** "yyMMdd" theo giờ Việt Nam. Server (Vercel) chạy UTC — 0h–7h sáng giờ VN
+ * getDate() còn là ngày hôm trước, trong khi ZaloPay tính ngày theo GMT+7. */
+export function vnDatePrefix(now: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "2-digit",
+    month: "2-digit",
+    day: "2-digit",
+  })
+    .format(now)
+    .replaceAll("-", "");
+}
+
 /** ZaloPay requires app_trans_id to be prefixed "yyMMdd_" (their dedup key
  * is per-day) — the rest just needs to be unique within that day. */
 function newAppTransId(): string {
-  const now = new Date();
-  const yy = String(now.getFullYear()).slice(2);
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  return `${yy}${mm}${dd}_${crypto.randomInt(100_000, 999_999)}`;
+  return `${vnDatePrefix(new Date())}_${crypto.randomInt(100_000, 999_999)}`;
 }
 
 export type CreateOrderParams = {
