@@ -1,6 +1,12 @@
 # Kế hoạch lưu trữ sự kiện và tài nguyên game
 
-Cập nhật: 01/12/2026. Trạng thái: đã sửa source Vịnh và kiểm thử local; chưa áp migration hoặc deploy production. Người dùng đã tự dọn hosting và xác nhận hoạt động.
+Cập nhật: 01/12/2026. Trạng thái: source Vịnh đã push nhánh production tại commit 67c6231; người dùng xác nhận chạy migration/test và nghiệm thu event vào mục đã qua, không còn game. Hosting sau dọn còn 153 MB. Đang chuẩn bị kho tài nguyên/CDN, chưa thay đổi hosting ở bước này.
+
+## Chuẩn bị tài nguyên độc lập nhà cung cấp
+
+Đã có `scripts/game-storage/prepare_release.py` và hướng dẫn `scripts/game-storage/README.md`. Tool xuất đúng các asset được manifest tham chiếu, ảnh và StreamingAssets; tạo manifest checksum/HTTP metadata; không sao chép database hoặc secret. Sáu tests đã qua. Chạy trên gói room-keyboard local cho 39 asset: gzip 154927628 byte, identity 205081381 byte. Hai bộ xuất thử nằm trong `.tmp/game-storage/`, không commit asset lớn lên Git.
+
+Người dùng hiện có Vercel nhưng chưa xác nhận Cloudflare hoặc Blob store. Đã phân biệt CDN website với kho tài nguyên riêng. Chưa chốt provider, chưa upload, chưa tích hợp resolver CDN vào backend game hoặc deploy cPanel. Xem README công cụ cho các bước runtime còn cần hoàn tất sau khi chọn provider.
 
 ## Đợt triển khai source Vịnh: lưu trữ event và gỡ Dino độc lập
 
