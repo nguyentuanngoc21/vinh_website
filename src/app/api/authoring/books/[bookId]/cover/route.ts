@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceRoleClient, requireSupabaseUser } from "@/lib/supabase/server";
-import { applyPublicAssetWatermark } from "@/lib/copyright/public-asset-watermark";
+import {
+  applyPublicAssetWatermark,
+  PUBLIC_ASSET_CACHE_CONTROL,
+  PUBLIC_ASSET_CONTENT_TYPE,
+  PUBLIC_ASSET_EXT,
+  PUBLIC_ASSET_PROTECTION_METHOD,
+} from "@/lib/copyright/public-asset-watermark";
 import { revalidatePublicBooks } from "@/lib/cache/public-data";
 
 const COVER_MAX_BYTES = 8 * 1024 * 1024;
@@ -72,7 +78,7 @@ export async function POST(
     return NextResponse.json({ error: "Ảnh bìa tối đa 8MB." }, { status: 400 });
   }
 
-  // Ép PNG + nhúng XMP "không cho AI huấn luyện" (ẩn, không che ảnh) —
+  // Ép WebP (≤2400px) + nhúng XMP "không cho AI huấn luyện" (ẩn, không che ảnh) —
   // xem src/lib/copyright/public-asset-watermark.ts. Văn bản luật (Bộ quy
   // tắc giao dịch Commission) yêu cầu gắn cho "mọi ảnh, link bìa" — bìa
   // truyện là 1 trong số đó.
@@ -85,10 +91,10 @@ export async function POST(
     return NextResponse.json({ error: "Xử lý ảnh bìa thất bại." }, { status: 500 });
   }
 
-  const path = `${user.id}/cover-${bookId}-${Date.now()}.png`;
+  const path = `${user.id}/cover-${bookId}-${Date.now()}.${PUBLIC_ASSET_EXT}`;
   const { error: uploadError } = await supabase.storage
     .from("design-images")
-    .upload(path, watermarked, { contentType: "image/png" });
+    .upload(path, watermarked, { contentType: PUBLIC_ASSET_CONTENT_TYPE, cacheControl: PUBLIC_ASSET_CACHE_CONTROL });
   if (uploadError) {
     console.error("[authoring/books/cover] upload failed:", uploadError);
     return NextResponse.json({ error: `Tải ảnh bìa thất bại: ${uploadError.message}` }, { status: 500 });
@@ -123,7 +129,7 @@ export async function POST(
   // admin dashboard đếm thiếu 1 dòng.
   const { error: protectionError } = await createServiceRoleClient()
     .from("content_protection_status")
-    .insert({ content_type: "design", content_id: item.id, method: "xmp_png" });
+    .insert({ content_type: "design", content_id: item.id, method: PUBLIC_ASSET_PROTECTION_METHOD });
   if (protectionError) {
     console.error("[authoring/books/cover] content_protection_status insert failed:", protectionError);
   }

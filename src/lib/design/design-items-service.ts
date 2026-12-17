@@ -1,7 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import { applyPublicAssetWatermark } from "@/lib/copyright/public-asset-watermark";
+import {
+  applyPublicAssetWatermark,
+  PUBLIC_ASSET_CACHE_CONTROL,
+  PUBLIC_ASSET_CONTENT_TYPE,
+  PUBLIC_ASSET_EXT,
+  PUBLIC_ASSET_PROTECTION_METHOD,
+} from "@/lib/copyright/public-asset-watermark";
 import { RewardEngine } from "@/lib/quests/reward-engine";
 import type { ArtStyle, Database, DesignItemCategory } from "@/lib/supabase/types";
 
@@ -83,10 +89,10 @@ export async function uploadDesignImage(input: UploadDesignImageInput): Promise<
     return { ok: false, error: "Xử lý ảnh thất bại.", status: 500 };
   }
 
-  const path = `${userId}/gallery-${Date.now()}-${randomUUID().slice(0, 8)}.png`;
+  const path = `${userId}/gallery-${Date.now()}-${randomUUID().slice(0, 8)}.${PUBLIC_ASSET_EXT}`;
   const { error: uploadError } = await supabase.storage
     .from("design-images")
-    .upload(path, watermarked, { contentType: "image/png" });
+    .upload(path, watermarked, { contentType: PUBLIC_ASSET_CONTENT_TYPE, cacheControl: PUBLIC_ASSET_CACHE_CONTROL });
   if (uploadError) {
     console.error("[design-items-service] upload failed:", uploadError);
     return { ok: false, error: `Tải ảnh thất bại: ${uploadError.message}`, status: 500 };
@@ -116,7 +122,7 @@ export async function uploadDesignImage(input: UploadDesignImageInput): Promise<
   const serviceClient = createServiceRoleClient();
   const { error: protectionError } = await serviceClient
     .from("content_protection_status")
-    .insert({ content_type: "design", content_id: item.id, method: "xmp_png" });
+    .insert({ content_type: "design", content_id: item.id, method: PUBLIC_ASSET_PROTECTION_METHOD });
   if (protectionError) {
     console.error("[design-items-service] content_protection_status insert failed:", protectionError);
   }
