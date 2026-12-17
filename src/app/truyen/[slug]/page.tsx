@@ -9,7 +9,8 @@ import { EyeIcon, StarIcon, StackIcon } from "@phosphor-icons/react/dist/ssr";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BookCover } from "@/components/covers/book-cover";
-import { Pill } from "@/components/ui";
+import { AuthorByline } from "@/components/story/author-byline";
+import { GENRE_SLUGS } from "@/lib/covers/genre-styles";
 import { StoryCtaButtons } from "@/components/story/story-cta-buttons";
 import { StoryTabs } from "@/components/story/story-tabs";
 import { StoryContestCards } from "@/components/contests/story-contest-cards";
@@ -119,7 +120,7 @@ export default async function StoryPage({
 
   // Các query dưới đây chỉ phụ thuộc book/viewerId/chapterIds, không phụ
   // thuộc lẫn nhau — chạy song song.
-  const [contestCards, coverUrl, { data: voteRows }, { data: progress }, characters, pinnedByChapter] = await Promise.all([
+  const [contestCards, coverUrl, { data: voteRows }, { data: progress }, characters, pinnedByChapter, { data: authorFollow }] = await Promise.all([
     // Contest card (dự thi / đạt giải) — suy ra từ contest_submissions /
     // contest_awards, không lưu cờ trên books. Lỗi ở đây không làm hỏng trang truyện.
     getStoryContestCards(serviceClient, { bookId: book.id, viewerId }).catch((error) => {
@@ -137,6 +138,10 @@ export default async function StoryPage({
     loadCharacters(supabase, serviceClient, book.id, viewerId),
     // Bình luận tác giả ghim mỗi chương — hiện khi hover chương ở tab "Chương".
     loadPinnedChapterComments(serviceClient, chapterIds),
+    // Trạng thái nút "Theo dõi" ở dòng tác giả (AuthorByline).
+    viewerId && viewerId !== book.author_id
+      ? serviceClient.from("author_follows").select("author_id").eq("author_id", book.author_id).eq("follower_id", viewerId).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
 
   const firstChapter = publishedChapters[0] ?? null;
@@ -199,7 +204,15 @@ export default async function StoryPage({
               <h1 className="font-[family-name:var(--font-lora)] text-2xl font-bold leading-tight text-brand-ink sm:text-[28px]">
                 {book.title}
               </h1>
-              {authorProfile?.nickname && <p className="mt-1 text-sm text-stone-alt">bởi <Link href={`/ket-noi?p=${book.author_id}`} className="underline underline-offset-4 hover:text-brand-ink">{authorProfile.nickname}</Link></p>}
+              {authorProfile?.nickname && (
+                <AuthorByline
+                  authorId={book.author_id}
+                  nickname={authorProfile.nickname}
+                  viewerId={viewerId}
+                  initiallyFollowing={!!authorFollow}
+                  loginNext={`/truyen/${book.id}`}
+                />
+              )}
               {(book.is_exclusive || book.age_rating !== "all") && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <AgeRatingBadge rating={book.age_rating} />
@@ -237,10 +250,24 @@ export default async function StoryPage({
               {readingSource && <ReadingSourceMarker bookId={book.id} source={readingSource} />}
               <ReportContentButton bookId={book.id} />
 
-              {book.tags.length > 0 && (
+              {(book.genre || book.tags.length > 0) && (
                 <div className="mt-4 flex flex-wrap gap-2">
+                  {book.genre && (
+                    <Link
+                      href={`/truyen?the-loai=${GENRE_SLUGS[book.genre]}`}
+                      className="inline-flex min-h-8 items-center rounded-full bg-brand-navy px-[13px] py-1.5 text-[13px] font-semibold text-white no-underline transition-colors hover:bg-brand-ink"
+                    >
+                      {book.genre}
+                    </Link>
+                  )}
                   {book.tags.map((tag) => (
-                    <Pill key={tag}>{tag}</Pill>
+                    <Link
+                      key={tag}
+                      href={`/truyen?tag=${encodeURIComponent(tag)}`}
+                      className="inline-flex min-h-8 items-center rounded-full bg-neutral-bg px-[13px] py-1.5 text-[13px] font-medium text-ink no-underline transition-colors hover:text-brand-gold-dark"
+                    >
+                      #{tag}
+                    </Link>
                   ))}
                 </div>
               )}

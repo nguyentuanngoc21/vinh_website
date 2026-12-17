@@ -5,6 +5,7 @@ import { getHomepageData } from "@/lib/home/get-homepage-books";
 import { getAudioCatalog, getTopAudioTrack } from "@/lib/audio/get-audio-catalog";
 import { getBookRankings } from "@/lib/rankings/get-book-rankings";
 import { getBooksByGenre } from "@/lib/search/get-books-by-genre";
+import { getPopularBookTags } from "@/lib/search/popular-tags";
 import type { BookGenre } from "@/lib/supabase/types";
 
 /**
@@ -72,10 +73,17 @@ export const getCachedBookRankings = unstable_cache(
   { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CACHE_TAGS.books] }
 );
 
-// Tham số `genre` tự thành một phần của cache key (mỗi thể loại 1 entry).
+// Tham số `genre`/`tag` tự thành một phần của cache key (mỗi tổ hợp 1 entry).
 export const getCachedBooksByGenre = unstable_cache(
-  (genre: BookGenre | null) => getBooksByGenre(createPublicClient(), genre),
+  (genre: BookGenre | null, tag: string | null = null) => getBooksByGenre(createPublicClient(), genre, tag),
   ["public-books-by-genre", CACHE_SHAPE_VERSION],
+  { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CACHE_TAGS.books] }
+);
+
+// Gợi ý tag cho tác giả (TagInput) — trễ 5 phút không ảnh hưởng gì.
+export const getCachedPopularBookTags = unstable_cache(
+  () => getPopularBookTags(createPublicClient()),
+  ["public-popular-book-tags", CACHE_SHAPE_VERSION],
   { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CACHE_TAGS.books] }
 );
 

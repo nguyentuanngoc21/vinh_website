@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { GENRE_SLUGS } from "@/lib/covers/genre-styles";
 import { BOOK_STATUS_LABEL, type BookStatus } from "@/lib/story/status";
 import { ChapterList, type ChapterListRow } from "./chapter-list";
 import { CharacterList, type StoryCharacter } from "./character-list";
@@ -69,7 +71,15 @@ export function StoryTabs({ bookSlug, status, lastUpdatedLabel, genre, chaptersA
           </div>
           <div className="flex items-center justify-between">
             <dt className="text-stone-alt">Thể loại</dt>
-            <dd className="font-medium text-brand-ink">{genre ?? "—"}</dd>
+            <dd className="font-medium text-brand-ink">
+              {genre ? (
+                <Link href={`/truyen?the-loai=${GENRE_SLUGS[genre]}`} className="hover:text-brand-gold-dark hover:underline">
+                  {genre}
+                </Link>
+              ) : (
+                "—"
+              )}
+            </dd>
           </div>
         </dl>
       ) : tab === "chuong" ? (

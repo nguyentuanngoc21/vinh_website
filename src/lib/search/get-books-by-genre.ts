@@ -39,6 +39,7 @@ export type GenreBooksPage = {
 export async function getBooksByGenre(
   supabase: SupabaseClient<Database>,
   genre: BookGenre | null,
+  tag: string | null = null,
   page = 0
 ): Promise<GenreBooksPage> {
   const from = page * PAGE_SIZE;
@@ -51,6 +52,9 @@ export async function getBooksByGenre(
     .order("view_count", { ascending: false })
     .range(from, to);
   if (genre) query = query.eq("genre", genre);
+  // Tag khớp nguyên văn (books.tags là text[] tự do) — link tag ở trang
+  // truyện và gợi ý tag (popular-tags.ts) đều dùng đúng chuỗi đã lưu.
+  if (tag) query = query.contains("tags", [tag]);
 
   const { data, error } = await query;
 

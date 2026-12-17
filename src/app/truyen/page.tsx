@@ -20,12 +20,16 @@ export const metadata: Metadata = { title: "Truyện chữ theo thể loại —
 export default async function TruyenPage({
   searchParams,
 }: {
-  searchParams: Promise<{ "the-loai"?: string }>;
+  searchParams: Promise<{ "the-loai"?: string; tag?: string }>;
 }) {
-  const { "the-loai": slug } = await searchParams;
+  const { "the-loai": slug, tag: rawTag } = await searchParams;
   const genre = slug ? (slugToGenre(slug) ?? null) : null;
+  // ?tag= từ link tag ở trang truyện (/truyen/[slug]). Cắt độ dài: giá trị
+  // này thành 1 phần cache key, không để URL tuỳ ý phình cache.
+  const tag = rawTag?.trim().slice(0, 60) || null;
 
-  const { books } = await getCachedBooksByGenre(genre);
+  const { books } = await getCachedBooksByGenre(genre, tag);
+  const filterLabel = [genre ? `thể loại "${genre}"` : null, tag ? `tag "#${tag}"` : null].filter(Boolean).join(", ");
 
   return (
     <div className="flex-1 bg-surface-muted">
@@ -33,11 +37,11 @@ export default async function TruyenPage({
         <SiteHeader />
         <main className="px-4 py-8 sm:px-8 lg:px-11">
           <h1 className="mb-1 text-2xl font-bold text-brand-ink">
-            {genre ?? "Tất cả truyện chữ"}
+            {tag ? `#${tag}` : (genre ?? "Tất cả truyện chữ")}
           </h1>
           <p className="mb-6 text-sm text-stone-alt">
-            {genre
-              ? `Truyện thuộc thể loại "${genre}", sắp xếp theo lượt đọc.`
+            {filterLabel
+              ? `Truyện có ${filterLabel}, sắp xếp theo lượt đọc.`
               : slug
                 ? "Không tìm thấy thể loại này — đang hiển thị truyện mới nhất."
                 : "Chọn 1 thể loại ở menu \"Truyện chữ\" phía trên để lọc, hoặc xem tất cả bên dưới."}
@@ -49,7 +53,7 @@ export default async function TruyenPage({
             <Link
               href="/truyen"
               className={`rounded-full px-[16px] py-2 text-[13.5px] font-medium no-underline transition-colors ${
-                !genre ? "bg-brand-navy text-white" : "bg-neutral-bg text-ink hover:text-brand-gold-dark"
+                !genre && !tag ? "bg-brand-navy text-white" : "bg-neutral-bg text-ink hover:text-brand-gold-dark"
               }`}
             >
               Tất cả
@@ -69,7 +73,7 @@ export default async function TruyenPage({
 
           {books.length === 0 ? (
             <div className="py-14 text-center text-sm text-stone-alt">
-              Chưa có truyện nào {genre ? `thuộc thể loại "${genre}"` : "được xuất bản"}.
+              Chưa có truyện nào {filterLabel ? `có ${filterLabel}` : "được xuất bản"}.
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-6">
