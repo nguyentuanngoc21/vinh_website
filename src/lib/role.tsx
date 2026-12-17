@@ -196,7 +196,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         // đều KHÔNG hiện với tài khoản super_admin, dù server-side
         // (requireAdmin()/getAuthedAdminId(), proxy.ts) đã luôn chấp
         // nhận cả 2 role đúng. Đây chỉ là cờ hiện/ẩn UI, không phải lớp
-        // bảo mật (xem REVIEW.md) — sửa ở đây không đổi gì về phân quyền
+        // bảo mật — sửa ở đây không đổi gì về phân quyền
         // thật, chỉ để super_admin THẤY được các nút vốn dành cho họ.
         isAdmin: isAdminRole(session?.role),
         login,

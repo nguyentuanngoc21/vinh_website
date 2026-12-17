@@ -14,8 +14,8 @@
  * categorical data-viz palette (admin dashboards) — intentionally varied
  * hues, don't consolidate these.
  *
- * Known duplicates kept separate on purpose (see REVIEW.md "Cleanup
- * candidates"): stone vs stone-alt, and the cream-* family, are near-
+ * Known duplicates kept separate on purpose (see CLAUDE.md "UI conventions"):
+ * stone vs stone-alt, and the cream-* family, are near-
  * identical values used inconsistently across the original components.
  * They're tokenized as-is so nothing visually shifts; unify them once a
  * designer confirms which one is "correct".
@@ -137,7 +137,7 @@
 
   /* Radius scale — new code should use these instead of inventing another
      arbitrary rounded-[Npx] value; NOT retrofitted onto existing markup
-     (see REVIEW.md / MIGRATION_GUIDE.md — 19 distinct radius values already
+     (see docs/MIGRATION_GUIDE.md — 19 distinct radius values already
      in use, a mass find-replace risks visual regressions for little gain) */
   --radius-sm: 6px;
   --radius-md: 10px;
